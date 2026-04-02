@@ -1,0 +1,6 @@
+.git
+.idea
+*.exe
+**/agent-transcripts
+database.db
+transport_card_api.exe
