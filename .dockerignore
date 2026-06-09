@@ -4,3 +4,5 @@
 **/agent-transcripts
 database.db
 transport_card_api.exe
+web/node_modules
+web/dist

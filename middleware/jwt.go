@@ -11,31 +11,37 @@ import (
 
 const claimsContextKey = "jwt_claims"
 
-// JWTMiddleware проверяет заголовок Authorization: Bearer <token>.
-func JWTMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		h := c.GetHeader("Authorization")
-		if h == "" || !strings.HasPrefix(h, "Bearer ") {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing or invalid authorization header"})
+// JWTMiddleware проверяет заголовок Authorization.
+// Поддерживает форматы:
+// - "Bearer <token>"
+// - "<token>" (без префикса Bearer)
+func JWTMiddleware() gin.HandlerFunc { //возвращает функцию-обработчик для Gin
+	return func(c *gin.Context) { //функция-обработчик для Gin
+		h := c.GetHeader("Authorization") // получает заголовок Authorization из http запроса
+		if h == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "пустой или невалидный заголовок Authorization"})
 			return
 		}
-		raw := strings.TrimSpace(strings.TrimPrefix(h, "Bearer"))
-		claims, err := jwtauth.ParseToken(raw)
+		raw := strings.TrimSpace(h)
+		if strings.HasPrefix(raw, "Bearer ") {
+			raw = strings.TrimSpace(strings.TrimPrefix(raw, "Bearer"))
+		}
+		claims, err := jwtauth.ParseToken(raw) // парсит токен и возвращает claims и ошибку
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired token"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "невалидный или просроченный токен"})
 			return
 		}
-		c.Set(claimsContextKey, claims)
-		c.Next()
+		c.Set(claimsContextKey, claims) // устанавливает claims в контекст
+		c.Next() // передает управление следующему обработчику
 	}
 }
 
 // ClaimsFromContext возвращает claims после JWTMiddleware.
-func ClaimsFromContext(c *gin.Context) (*jwtauth.Claims, bool) {
-	v, ok := c.Get(claimsContextKey)
-	if !ok {
-		return nil, false
+func ClaimsFromContext(c *gin.Context) (*jwtauth.Claims, bool) { //возвращает claims из контекста
+	v, ok := c.Get(claimsContextKey) // получает claims из контекста
+	if !ok { 
+		return nil, false 
 	}
-	cl, ok := v.(*jwtauth.Claims)
-	return cl, ok
+	cl, ok := v.(*jwtauth.Claims) // приведение типа v к типу *jwtauth.Claims
+	return cl, ok // возвращает claims и true если claims найден
 }

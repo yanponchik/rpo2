@@ -9,9 +9,9 @@ import (
 )
 
 func claimsOrAbort(c *gin.Context) (*jwtauth.Claims, bool) {
-	cl, ok := ClaimsFromContext(c)
+	cl, ok := ClaimsFromContext(c) // получает claims из контекста
 	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "не авторизован"})
 		return nil, false
 	}
 	return cl, true
@@ -19,12 +19,12 @@ func claimsOrAbort(c *gin.Context) (*jwtauth.Claims, bool) {
 
 // RequireAdmin требует JWT с is_admin; иначе 401/403.
 func RequireAdmin(c *gin.Context) bool {
-	cl, ok := claimsOrAbort(c)
+	cl, ok := claimsOrAbort(c) // получает claims из контекста
 	if !ok {
 		return false
 	}
 	if !cl.IsAdmin {
-		c.JSON(http.StatusForbidden, gin.H{"error": "admin only"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "администратор только"})
 		return false
 	}
 	return true
@@ -39,6 +39,6 @@ func RequireSelfOrAdmin(c *gin.Context, targetUserID int) (*jwtauth.Claims, bool
 	if cl.IsAdmin || cl.UserID == targetUserID {
 		return cl, true
 	}
-	c.JSON(http.StatusForbidden, gin.H{"error": "cannot access other users"})
+	c.JSON(http.StatusForbidden, gin.H{"error": "нельзя получить доступ к другим пользователям"})
 	return nil, false
 }

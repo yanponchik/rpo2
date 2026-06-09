@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"database/sql"
 	"time"
 
 	"transport_card_api/models"
@@ -54,15 +55,23 @@ func (r *Repository) DeleteTransaction(id int) error {
 	return err
 }
 
-func (r *Repository) ListAllTransactions() ([]models.Transaction, error) {
-	rows, err := r.db.Query(
-		"SELECT id, amount, card_id, terminal_id, created_at FROM transactions ORDER BY created_at DESC, id DESC",
+func (r *Repository) ListTransactionsByUserID(userID int) ([]models.Transaction, error) {
+	rows, err := r.db.Query(`
+		SELECT t.id, t.amount, t.card_id, t.terminal_id, t.created_at
+		FROM transactions t
+		INNER JOIN cards c ON c.id = t.card_id
+		WHERE c.user_id = ?
+		ORDER BY t.created_at DESC, t.id DESC`,
+		userID,
 	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+	return scanTransactionRows(rows)
+}
 
+func scanTransactionRows(rows *sql.Rows) ([]models.Transaction, error) {
 	var list []models.Transaction
 	for rows.Next() {
 		var t models.Transaction
@@ -74,4 +83,15 @@ func (r *Repository) ListAllTransactions() ([]models.Transaction, error) {
 		list = append(list, t)
 	}
 	return list, rows.Err()
+}
+
+func (r *Repository) ListAllTransactions() ([]models.Transaction, error) {
+	rows, err := r.db.Query(
+		"SELECT id, amount, card_id, terminal_id, created_at FROM transactions ORDER BY created_at DESC, id DESC",
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanTransactionRows(rows)
 }

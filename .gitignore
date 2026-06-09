@@ -1,0 +1,9 @@
+.idea/
+.vs/
+*.exe
+database.db
+data.db
+terminal_app/build/
+terminal_app/.dart_tool/
+web/node_modules/
+web/dist/

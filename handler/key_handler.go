@@ -20,25 +20,21 @@ func NewKeyHandler(svc *service.KeyService) *KeyHandler {
 }
 
 // GetAllKeys godoc
-// @Summary      Список всех ключей (загрузка на терминал)
+// @Summary      Список всех ключей (любой авторизованный пользователь)
 // @Security     BearerAuth
 // @Tags         keys
 // @Produce      json
 // @Success      200  {array}   models.Key
 // @Failure      401  {object}  ErrorResponse
-// @Failure      403  {object}  ErrorResponse
 // @Failure      500  {object}  ErrorResponse
 // @Router       /keys [get]
 func (h *KeyHandler) GetAllKeys(c *gin.Context) {
-	if !middleware.RequireAdmin(c) {
-		return
-	}
-	keys, err := h.svc.GetAllKeys()
+	list, err := h.svc.GetAllKeys()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, keys)
+	c.JSON(http.StatusOK, list)
 }
 
 // CreateKey godoc
@@ -84,7 +80,7 @@ func (h *KeyHandler) CreateKey(c *gin.Context) {
 // @Failure      404  {object}  ErrorResponse
 // @Router       /keys/{id} [get]
 func (h *KeyHandler) GetKeyByID(c *gin.Context) {
-	if !middleware.RequireAdmin(c) {
+	if _, ok := middleware.ClaimsFromContext(c); !ok {
 		return
 	}
 	id, ok := middleware.ParseID(c)

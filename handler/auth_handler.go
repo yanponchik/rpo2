@@ -12,12 +12,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type AuthHandler struct {
-	users *service.UserService
+type AuthHandler struct { //структура AuthHandler содержит сервис пользователей
+	users *service.UserService 
 }
 
-func NewAuthHandler(users *service.UserService) *AuthHandler {
-	return &AuthHandler{users: users}
+func NewAuthHandler(users *service.UserService) *AuthHandler { //создает новый AuthHandler
+	return &AuthHandler{users: users} //возвращает указатель на AuthHandler
 }
 
 // Login godoc
@@ -33,29 +33,29 @@ func NewAuthHandler(users *service.UserService) *AuthHandler {
 // @Failure      500   {object}  ErrorResponse
 // @Router       /auth/login [post]
 func (h *AuthHandler) Login(c *gin.Context) {
-	var req LoginRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid request body"})
+	var req LoginRequest //структура LoginRequest содержит логин и пароль
+	if err := c.ShouldBindJSON(&req); err != nil { //связывает тело запроса с структурой LoginRequest
+		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "невалидный запрос"})
 		return
 	}
 
-	user, err := h.users.Authenticate(req.Login, req.Password)
-	if err != nil {
+	user, err := h.users.Authenticate(req.Login, req.Password) //аутентифицирует пользователя
+	if err != nil { //если ошибка то возвращает ошибку
 		if errors.Is(err, service.ErrInvalidCredentials) {
-			c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "invalid credentials"})
+			c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "неверные учетные данные"})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "internal error"})
+		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "внутренняя ошибка"})
 		return
 	}
 
 	token, err := jwtauth.GenerateToken(user.ID, user.Login, user.IsAdmin, 24*time.Hour)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "could not issue token"})
+		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "не удалось выдать токен"})
 		return
 	}
 
-	c.JSON(http.StatusOK, LoginResponse{
+	c.JSON(http.StatusOK, LoginResponse{ //возвращает токен и пользователя
 		Token: token,
 		User: UserPublic{
 			ID:      user.ID,
@@ -73,7 +73,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 // @Success      200  {object}  UserPublic
 // @Failure      401  {object}  ErrorResponse
 // @Router       /auth/me [get]
-func (h *AuthHandler) Me(c *gin.Context) {
+func (h *AuthHandler) Me(c *gin.Context) { 
 	claims, ok := middleware.ClaimsFromContext(c)
 	if !ok {
 		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})

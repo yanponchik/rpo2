@@ -36,3 +36,11 @@ func (s *CardService) UpdateBalance(cardID int, balance int) error {
 func (s *CardService) ListAllCards() ([]models.Card, error) {
 	return s.repo.ListAllCards()
 }
+
+func (s *CardService) ListCardsByUserID(userID int) ([]models.Card, error) {
+	return s.repo.ListCardsByUserID(userID)
+}
+
+func (s *CardService) CardBelongsToUser(cardID, userID int) (bool, error) {
+	return s.repo.CardBelongsToUser(cardID, userID)
+}

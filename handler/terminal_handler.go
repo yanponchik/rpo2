@@ -50,6 +50,9 @@ func (h *TerminalHandler) GetAllTerminals(c *gin.Context) {
 // @Failure      500   {object}  ErrorResponse
 // @Router       /terminals [post]
 func (h *TerminalHandler) CreateTerminal(c *gin.Context) {
+	if !middleware.RequireAdmin(c) {
+		return
+	}
 	var t models.Terminal
 	if err := c.ShouldBindJSON(&t); err != nil {
 		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid body"})
@@ -105,6 +108,9 @@ func (h *TerminalHandler) GetTerminalByID(c *gin.Context) {
 // @Failure      500   {object}  ErrorResponse
 // @Router       /terminals/{id} [put]
 func (h *TerminalHandler) UpdateTerminal(c *gin.Context) {
+	if !middleware.RequireAdmin(c) {
+		return
+	}
 	id, ok := middleware.ParseID(c)
 	if !ok {
 		return
@@ -134,6 +140,9 @@ func (h *TerminalHandler) UpdateTerminal(c *gin.Context) {
 // @Failure      500  {object}  ErrorResponse
 // @Router       /terminals/{id} [delete]
 func (h *TerminalHandler) DeleteTerminal(c *gin.Context) {
+	if !middleware.RequireAdmin(c) {
+		return
+	}
 	id, ok := middleware.ParseID(c)
 	if !ok {
 		return

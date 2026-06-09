@@ -17,14 +17,14 @@ func absoluteSpecURL(c *gin.Context, docPath string) string {
 	if c.Request.TLS != nil {
 		scheme = "https"
 	}
-	if p := c.GetHeader("X-Forwarded-Proto"); p != "" {
-		scheme = strings.TrimSpace(strings.Split(p, ",")[0])
+	if p := c.GetHeader("X-Forwarded-Proto"); p != "" { //получает заголовок X-Forwarded-Proto
+		scheme = strings.TrimSpace(strings.Split(p, ",")[0]) //убирает пробелы и разделяет строку на массив
 	}
-	host := strings.TrimSpace(strings.Split(c.GetHeader("X-Forwarded-Host"), ",")[0])
-	if host == "" {
-		host = c.Request.Host
+	host := strings.TrimSpace(strings.Split(c.GetHeader("X-Forwarded-Host"), ",")[0]) //убирает пробелы и разделяет строку на массив
+	if host == "" { //если host пустой то устанавливает host из запроса
+		host = c.Request.Host //устанавливает host из запроса
 	}
-	return scheme + "://" + host + docPath
+	return scheme + "://" + host + docPath //возвращает полный URL до JSON-спеки
 }
 
 // Handler отдаёт Swagger UI (CDN). docPath — только путь к спеке, напр. "/api/v1/swagger/doc.json".
@@ -61,6 +61,15 @@ func Handler(docPath string) gin.HandlerFunc {
 	const htmlTail = `,
                 dom_id: '#swagger-ui',
                 deepLinking: true,
+                requestInterceptor: (req) => {
+                    // Allow putting just token into Swagger "Authorize" field.
+                    // Server also supports both formats, but this keeps header standard.
+                    const h = req.headers?.Authorization;
+                    if (typeof h === 'string' && h.length > 0 && !/^Bearer\\s+/i.test(h)) {
+                        req.headers.Authorization = 'Bearer ' + h;
+                    }
+                    return req;
+                },
                 presets: [
                     SwaggerUIBundle.presets.apis,
                     SwaggerUIBundle.SwaggerUIStandalonePreset
@@ -81,13 +90,13 @@ func Handler(docPath string) gin.HandlerFunc {
 </body>
 </html>`
 
-	return func(c *gin.Context) {
-		specURL, err := json.Marshal(absoluteSpecURL(c, docPath))
-		if err != nil {
+	return func(c *gin.Context) { //возвращает функцию-обработчик для Gin
+		specURL, err := json.Marshal(absoluteSpecURL(c, docPath)) //маршализует URL спеки в JSON
+		if err != nil { //если ошибка то возвращает ошибку
 			c.String(http.StatusInternalServerError, err.Error())
 			return
 		}
-		c.Header("Content-Type", "text/html; charset=utf-8")
-		c.String(http.StatusOK, htmlHead+string(specURL)+htmlTail)
+		c.Header("Content-Type", "text/html; charset=utf-8") //устанавливает заголовок Content-Type
+		c.String(http.StatusOK, htmlHead+string(specURL)+htmlTail) //возвращает HTML-страницу с Swagger UI
 	}
 }
